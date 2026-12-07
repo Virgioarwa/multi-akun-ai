@@ -972,7 +972,8 @@ function loadSavedThemeMode(): ThemeMode {
   } catch {
     // ignore storage errors
   }
-  return "system";
+  // Default Multi Akun AI: hitam-biru navy (tema gelap).
+  return "dark";
 }
 
 function effectiveTheme(): "light" | "dark" {
