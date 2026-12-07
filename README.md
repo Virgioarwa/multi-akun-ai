@@ -10,7 +10,7 @@ Repo asli berisi 5 layanan: Muse, Hark, Cue, 小豆 (Doubao), dan ChatGPT Dot. F
 
 | Provider | Alamat login | Cara kerja di app |
 | --- | --- | --- |
-| **Muse** (Meta) | https://muse.ai/ | Protokol native + WebView (seperti aslinya) |
+| **Muse** (Meta) | https://muse.ai/ | Protokol native + WebView |
 | **Claude** | https://claude.ai/ | WebView terisolasi per akun |
 | **Gemini** | https://gemini.google.com/ | WebView terisolasi per akun |
 | **ChatGPT** | https://chatgpt.com/ | WebView terisolasi per akun |
