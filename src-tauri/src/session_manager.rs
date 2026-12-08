@@ -9031,6 +9031,18 @@ impl SessionManager {
       self
         .trigger_muse_external_google_oauth(app, key, view_instance_id, oauth_url)
         .await;
+    } else if key.provider_id.is_gemini()
+      || key.provider_id.is_gpt()
+      || key.provider_id.is_grok()
+      || key.provider_id.is_claude()
+      || key.provider_id.is_deepseek()
+    {
+      // Provider baru (Gemini/GPT/Grok/Claude/DeepSeek): Google OAuth juga
+      // diblokir di WebView, jadi buka di browser sistem lalu sesi login
+      // dimuat kembali lewat "Impor Cookie" di Pengaturan Akun.
+      self
+        .trigger_generic_external_google_oauth(app, key, view_instance_id, oauth_url)
+        .await;
     } else {
       self
         .notify_external_auth_policy(app, key, view_instance_id)
@@ -9086,6 +9098,69 @@ impl SessionManager {
       } else {
         locked.notice = Some(match open_res {
           Ok(()) => "已在系统浏览器打开 Google 授权页；完成授权后本页连接器状态会自动同步（如回调页提示登录，请在系统浏览器登录同一 Muse 账号）".to_string(),
+          Err(err) => format!("拉起系统浏览器完成 Google 授权失败：{err}"),
+        });
+        Some(Self::snapshot_from_locked(&locked))
+      }
+    };
+
+    if let Some(snap) = snap_opt {
+      self.emit_snapshot(app, &snap);
+    }
+  }
+
+  // Sama seperti trigger_muse_external_google_oauth, tapi untuk provider
+  // baru (Gemini/GPT/Grok/Claude/DeepSeek) yang tidak punya sinkronisasi
+  // protokol native: login dibuka di browser sistem, lalu sesi login
+  // dimuat kembali ke app lewat "Impor Cookie" di Pengaturan Akun.
+  #[cfg(desktop)]
+  async fn trigger_generic_external_google_oauth(
+    &self,
+    app: &AppHandle,
+    key: AccountKey,
+    view_instance_id: u64,
+    oauth_url: String,
+  ) {
+    let valid_https = Url::parse(&oauth_url)
+      .map(|u| u.scheme() == "https")
+      .unwrap_or(false);
+    if !valid_https {
+      self
+        .notify_external_auth_policy(app, key, view_instance_id)
+        .await;
+      return;
+    }
+
+    {
+      let locked = self.inner.lock().await;
+      let matches = locked
+        .active_slot
+        .as_ref()
+        .map(|s| s.account_key == key && s.view_instance_id == view_instance_id)
+        .unwrap_or(false);
+      if !matches {
+        return;
+      }
+    }
+
+    let open_url = oauth_url.clone();
+    let open_res = tokio::task::spawn_blocking(move || platform::open_external_browser(&open_url))
+      .await
+      .map_err(|e| format!("拉起系统浏览器任务异常: {e}"))
+      .and_then(|r| r);
+
+    let snap_opt = {
+      let mut locked = self.inner.lock().await;
+      let matches = locked
+        .active_slot
+        .as_ref()
+        .map(|s| s.account_key == key && s.view_instance_id == view_instance_id)
+        .unwrap_or(false);
+      if !matches {
+        None
+      } else {
+        locked.notice = Some(match open_res {
+          Ok(()) => "Google login dibuka di browser sistem. Setelah login di browser, kembali ke app lalu di Pengaturan Akun pakai \"Impor Cookie\" untuk memuat sesi login itu ke akun ini.".to_string(),
           Err(err) => format!("拉起系统浏览器完成 Google 授权失败：{err}"),
         });
         Some(Self::snapshot_from_locked(&locked))
@@ -17601,6 +17676,15 @@ impl SessionManager {
     {
       let _ = parsed_uuid;
       builder = builder.data_directory(profile_dir.to_path_buf());
+    }
+
+    // Windows: samarkan WebView sebagai Chrome desktop agar Google tidak
+    // menolak login sebagai "embedded WebView" (disallowed_useragent).
+    // Tanpa ini, tombol "Continue with Google" di Gemini/ChatGPT/Grok
+    // selalu mentok di halaman error Google OAuth.
+    #[cfg(windows)]
+    {
+      builder = builder.user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36");
     }
 
     builder
