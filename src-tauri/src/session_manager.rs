@@ -17530,6 +17530,10 @@ impl SessionManager {
       } else {
         popup_builder
       };
+      // Windows: popup login (mis. Google) juga disamarkan jadi Chrome
+      // desktop, sama seperti WebView akun utama.
+      #[cfg(windows)]
+      let popup_builder = popup_builder.user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36");
       let popup_builder = popup_builder
       .title(&popup_title)
       .on_download(move |_wv, event| {

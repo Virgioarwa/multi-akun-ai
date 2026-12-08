@@ -377,6 +377,7 @@ pub fn builtin_provider_specs() -> Vec<ProviderSpec> {
         "claude.ai".to_string(),
         "anthropic.com".to_string(),
         "console.anthropic.com".to_string(),
+        "accounts.google.com".to_string(),
         "appleid.apple.com".to_string(),
         "idmsa.apple.com".to_string(),
       ],
@@ -400,6 +401,7 @@ pub fn builtin_provider_specs() -> Vec<ProviderSpec> {
       allowed_hosts: vec![
         "gemini.google.com".to_string(),
         "google.com".to_string(),
+        "accounts.google.com".to_string(),
         "myaccount.google.com".to_string(),
         "googleusercontent.com".to_string(),
         "lh3.googleusercontent.com".to_string(),
@@ -431,6 +433,7 @@ pub fn builtin_provider_specs() -> Vec<ProviderSpec> {
         "openai.com".to_string(),
         "auth.openai.com".to_string(),
         "auth0.openai.com".to_string(),
+        "accounts.google.com".to_string(),
         "oaistatic.com".to_string(),
         "oaiusercontent.com".to_string(),
         "cdn.oaistatic.com".to_string(),
@@ -465,6 +468,7 @@ pub fn builtin_provider_specs() -> Vec<ProviderSpec> {
         "api.x.com".to_string(),
         "abs.twimg.com".to_string(),
         "pbs.twimg.com".to_string(),
+        "accounts.google.com".to_string(),
         "appleid.apple.com".to_string(),
         "idmsa.apple.com".to_string(),
       ],
@@ -494,6 +498,7 @@ pub fn builtin_provider_specs() -> Vec<ProviderSpec> {
         "deepseek.com".to_string(),
         "www.deepseek.com".to_string(),
         "cdn.deepseek.com".to_string(),
+        "accounts.google.com".to_string(),
         "appleid.apple.com".to_string(),
         "idmsa.apple.com".to_string(),
       ],
@@ -643,7 +648,15 @@ pub fn classify_top_level_url(spec: &ProviderSpec, url: &Url, allow_blank: bool)
     return NavigationDecision::Deny;
   };
   if host_matches(host, "accounts.google.com") {
-    return NavigationDecision::ExternalGoogleOAuth;
+    if spec.info.id.is_muse() || spec.info.id.is_hark() || spec.info.id.is_cue() {
+      return NavigationDecision::ExternalGoogleOAuth;
+    }
+    // Provider baru (Gemini/GPT/Grok/Claude/DeepSeek): login Google harus
+    // jalan di dalam WebView (dengan user-agent Chrome desktop, lihat
+    // build_desktop_account_webview) supaya sesinya langsung tersimpan di
+    // profil akun app. Kalau dilempar ke browser sistem, loginnya nyangkut
+    // di sana dan tidak pernah balik ke app.
+    return NavigationDecision::AllowHttps;
   }
   if spec
     .allowed_hosts
