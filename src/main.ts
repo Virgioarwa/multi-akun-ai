@@ -3108,6 +3108,11 @@ function renderDesktopDetailDrawer(
                  <button id="dot-logout-btn" class="wx-drawer-btn danger" type="button" ${cueStageBusy ? "disabled" : ""}>${tHtml("退出当前账号")}</button>`
               : ""
           }
+          ${
+            acc.providerId !== "cue" && acc.providerId !== "xiaodou" && acc.providerId !== "dot"
+              ? `<button class="wx-drawer-btn danger" data-provider-id="${escapeHtml(acc.providerId)}" data-signout-uuid="${escapeHtml(acc.uuid)}" type="button">${tHtml("退出登录")}</button>`
+              : ""
+          }
           <button class="wx-drawer-btn danger" data-provider-id="${escapeHtml(acc.providerId)}" data-remove-uuid="${escapeHtml(acc.uuid)}" type="button">${tHtml("移除该账号")}</button>
         </div>
       </div>
@@ -12711,6 +12716,8 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         snapshot = await invoke<ManagerSnapshot>("logout_cue_account", {
           uuid: activeCueUuid,
         });
+        // Setelah sign out, app langsung menutup sepenuhnya.
+        void invoke("quit_app").catch(() => {});
       });
     });
 
@@ -12801,6 +12808,8 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         snapshot = await invoke<ManagerSnapshot>("logout_xiaodou_account", {
           uuid: activeCueUuid,
         });
+        // Setelah sign out, app langsung menutup sepenuhnya.
+        void invoke("quit_app").catch(() => {});
       });
     });
 
@@ -12931,6 +12940,8 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         snapshot = await invoke<ManagerSnapshot>("logout_dot_account", {
           uuid: activeCueUuid,
         });
+        // Setelah sign out, app langsung menutup sepenuhnya.
+        void invoke("quit_app").catch(() => {});
       });
     });
 
@@ -13274,6 +13285,23 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         { providerId: targetPid, uuid },
         { providerId: targetPid, uuid }
       );
+    });
+  });
+
+  // Fork Multi Akun AI: tombol "Sign Out" akun — bersihkan sesi login akun
+  // ini, lalu app langsung keluar dan menutup sepenuhnya.
+  document.querySelectorAll<HTMLElement>("[data-signout-uuid]").forEach((btn) => {
+    btn.addEventListener("click", async (ev) => {
+      ev.stopPropagation();
+      const uuid = btn.dataset.signoutUuid;
+      if (!uuid) return;
+      const targetPid = resolveElementProviderId(btn, provider.id);
+      try {
+        await callCommand("clear_account_data", { providerId: targetPid, uuid });
+      } catch (_) {
+        // Tetap tutup app walau pembersihan sesi gagal.
+      }
+      void invoke("quit_app").catch(() => {});
     });
   });
 
