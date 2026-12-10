@@ -1992,15 +1992,18 @@ pub fn run() {
               });
             }
           }
-          tauri::WindowEvent::CloseRequested { .. } => {
-            // Multi Akun AI: tombol close benar-benar menutup app dan
-            // mematikan semua yang jalan di latar belakang (ikon tray,
-            // WebView akun, dan sing-box). Perilaku lama di sini hanya
-            // menyembunyikan jendela ke tray, jadi app tetap jalan walau
-            // jendela sudah ditutup.
-            QUIT_REQUESTED.store(true, Ordering::SeqCst);
-            singbox_sidecar::shutdown_all();
-            app_for_resize.exit(0);
+          tauri::WindowEvent::CloseRequested { api, .. } => {
+            // Perilaku asli dipertahankan: klik X hanya menyembunyikan
+            // jendela ke tray, app tetap jalan di latar belakang. Untuk
+            // menutup app sepenuhnya, pakai tombol "Keluar" terpisah di
+            // rail kiri (command quit_app) atau menu tray.
+            if !QUIT_REQUESTED.load(Ordering::SeqCst) && mgr_for_resize.minimize_to_tray_enabled() {
+              api.prevent_close();
+              mgr_for_resize.set_main_window_focused(false);
+              if let Some(win) = app_for_resize.get_window("main") {
+                let _ = win.hide();
+              }
+            }
           }
           _ => {}
         });

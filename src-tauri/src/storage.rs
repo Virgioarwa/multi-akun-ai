@@ -217,7 +217,7 @@ pub struct AppSettings {
 impl Default for AppSettings {
   fn default() -> Self {
     Self {
-      minimize_to_tray: false,
+      minimize_to_tray: true,
       global_shortcut: default_global_shortcut(),
       ui_zoom_percent: default_ui_zoom_percent(),
       auto_approve: false,
