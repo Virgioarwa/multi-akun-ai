@@ -1796,6 +1796,16 @@ async fn window_control(
   Ok(())
 }
 
+/// Fork Multi Akun AI: tombol "Keluar" terpisah — menutup app sepenuhnya
+/// (ikon tray, WebView akun, dan sing-box), bukan sekadar menyembunyikan
+/// jendela ke tray.
+#[tauri::command]
+fn quit_app(app: AppHandle) {
+  QUIT_REQUESTED.store(true, Ordering::SeqCst);
+  singbox_sidecar::shutdown_all();
+  app.exit(0);
+}
+
 #[cfg(desktop)]
 fn resolve_default_app_data_dir() -> Option<std::path::PathBuf> {
   #[cfg(target_os = "macos")]
@@ -2155,6 +2165,7 @@ pub fn run() {
       download_and_install_update,
       get_community_qr,
       window_control,
+      quit_app,
       open_external_url,
       export_sync_bundle,
       import_sync_bundle,
