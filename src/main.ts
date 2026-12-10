@@ -59,6 +59,17 @@ import type {
   UpdateProgressEvent,
 } from "./types";
 
+// Fork Multi Akun AI: tombol "Keluar" di rail kiri harus selalu bisa
+// diklik. Listener didelegasikan sekali di level document (bukan di
+// bindEvents yang jalan tiap render), supaya klik tetap jalan walau
+// bindEvents terpotong di tengah jalan atau DOM rail di-render ulang.
+document.addEventListener("click", (ev) => {
+  const target = ev.target as HTMLElement | null;
+  if (target?.closest("#quit-app-btn")) {
+    void invoke("quit_app").catch(() => {});
+  }
+});
+
 type AccountDraft = {
   draft: string;
   proxyDraft: string;
@@ -9942,9 +9953,6 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
   });
   document.querySelector("#win-close-btn")?.addEventListener("click", () => {
     void invoke("window_control", { action: "close" }).catch(() => {});
-  });
-  document.querySelector("#quit-app-btn")?.addEventListener("click", () => {
-    void invoke("quit_app").catch(() => {});
   });
 
   document.querySelector("#group-chat-rail-btn")?.addEventListener("click", async () => {

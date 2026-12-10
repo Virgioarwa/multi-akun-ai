@@ -1589,6 +1589,35 @@ mod desktop_runtime {
     }
   }
 
+  /// Fork Multi Akun AI: matikan sidecar tanpa menunggu prosesnya selesai
+  /// (tanpa `wait()`). Dipakai jalur keluar paksa supaya `quit_app` tidak
+  /// bisa macet kalau proses sing-box tidak mau mati — di Windows,
+  /// `kill()` (TerminateProcess) langsung mematikan prosesnya.
+  pub fn kill_all() {
+    if let Some(lock) = CHILD_STATE.get() {
+      if let Ok(mut guard) = lock.lock() {
+        if let Some(mut managed) = guard.take() {
+          let _ = managed.child.kill();
+        }
+      }
+    }
+    if let Some(map) = POOL_LOCAL_URLS.get() {
+      if let Ok(mut w) = map.write() {
+        w.clear();
+      }
+    }
+    if let Some(map) = CHAINED_ACCOUNT_URLS.get() {
+      if let Ok(mut w) = map.write() {
+        w.clear();
+      }
+    }
+    if let Some(lock) = RELAY_LOCAL_URL.get() {
+      if let Ok(mut w) = lock.write() {
+        *w = None;
+      }
+    }
+  }
+
   pub fn get_pool_local_nodes(pool_id: &str) -> Vec<PoolLocalNode> {
     POOL_LOCAL_URLS
       .get()
@@ -2066,7 +2095,8 @@ mod desktop_runtime {
 #[allow(unused_imports)]
 pub use desktop_runtime::{
   get_chained_account_proxy, get_pool_local_nodes, get_pool_local_proxies, get_relay_local_proxy,
-  probe_chained_proxy_temp, shutdown_all, sync_pools, sync_runtime, test_subscription_nodes_temp,
+  kill_all, probe_chained_proxy_temp, shutdown_all, sync_pools, sync_runtime,
+  test_subscription_nodes_temp,
 };
 
 #[cfg(not(desktop))]
@@ -2102,6 +2132,9 @@ pub async fn probe_chained_proxy_temp(
 
 #[cfg(not(desktop))]
 pub fn shutdown_all() {}
+
+#[cfg(not(desktop))]
+pub fn kill_all() {}
 
 #[cfg(all(test, desktop))]
 mod tests {

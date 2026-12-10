@@ -1802,7 +1802,9 @@ async fn window_control(
 #[tauri::command]
 fn quit_app(app: AppHandle) {
   QUIT_REQUESTED.store(true, Ordering::SeqCst);
-  singbox_sidecar::shutdown_all();
+  // kill_all (tanpa wait) supaya exit tidak bisa macet di shutdown
+  // sidecar; proses sing-box langsung dimatikan lalu app keluar.
+  singbox_sidecar::kill_all();
   app.exit(0);
 }
 
