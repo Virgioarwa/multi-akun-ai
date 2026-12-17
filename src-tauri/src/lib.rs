@@ -1805,6 +1805,13 @@ fn quit_app(app: AppHandle) {
   // kill_all (tanpa wait) supaya exit tidak bisa macet di shutdown
   // sidecar; proses sing-box langsung dimatikan lalu app keluar.
   singbox_sidecar::kill_all();
+  // Jaring pengaman terakhir: kalau exit graceful tidak juga menutup
+  // app (mis. tertahan event loop / webview), paksa proses mati.
+  // Tombol ini memang dimaksudkan menutup app sepenuhnya.
+  std::thread::spawn(|| {
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+    std::process::exit(0);
+  });
   app.exit(0);
 }
 

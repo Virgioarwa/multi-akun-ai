@@ -64,8 +64,15 @@ import type {
 // bindEvents yang jalan tiap render), supaya klik tetap jalan walau
 // bindEvents terpotong di tengah jalan atau DOM rail di-render ulang.
 document.addEventListener("click", (ev) => {
-  const target = ev.target as HTMLElement | null;
-  if (target?.closest("#quit-app-btn")) {
+  const btn = (ev.target as HTMLElement | null)?.closest?.(
+    "#quit-app-btn"
+  ) as HTMLButtonElement | null;
+  if (btn) {
+    // Umpan balik langsung: label berubah supaya ketahuan kliknya
+    // benar-benar masuk, walau app belum sempat menutup.
+    btn.disabled = true;
+    const label = btn.querySelector("span");
+    if (label) label.textContent = "Menutup…";
     void invoke("quit_app").catch(() => {});
   }
 });
